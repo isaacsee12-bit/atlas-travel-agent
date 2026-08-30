@@ -38,7 +38,7 @@ This prototype performs **read-only search only**. It never calls fare verificat
 
 ### Cache behaviour
 
-Every successful live Atlas response is written to `server/cache/last-successful-search.json`. If a later search fails (e.g. Sandbox `INTERNAL_ERROR`), the backend serves the most recent cached **real** response and the UI labels it **"Cached Atlas result — not current fare"**. Cached data is never presented as live, and flight data is never fabricated.
+Every successful live Atlas response is written to `server/cache/last-successful-search.json` together with its query. If a later search fails (e.g. Sandbox `INTERNAL_ERROR`), the backend serves the cached **real** response **only when the cached query exactly matches the requested origin, destination, departure date and adults** — cached results from a different search are never served. The UI labels cached data as **"Cached Atlas result — not current fare"**. Cached data is never presented as live, and flight data is never fabricated.
 
 ## Alibaba Cloud Qwen integration
 

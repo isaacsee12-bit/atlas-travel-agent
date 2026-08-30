@@ -58,6 +58,21 @@ export async function readCache() {
 }
 
 /**
+ * A cached response may ONLY stand in for a live search when the cached query
+ * exactly matches the requested origin, destination, departure date and adults.
+ */
+export function cacheMatchesQuery(cached, query) {
+  if (!cached?.query || !query) return false;
+  const norm = (v) => String(v ?? '').trim().toUpperCase();
+  return (
+    norm(cached.query.origin) === norm(query.origin) &&
+    norm(cached.query.destination) === norm(query.destination) &&
+    String(cached.query.departDate) === String(query.departDate) &&
+    Number(cached.query.adults) === Number(query.adults)
+  );
+}
+
+/**
  * Perform a fresh Atlas search. On failure, fall back to the most recent
  * cached successful response (clearly flagged by the caller as cached).
  *
@@ -75,7 +90,7 @@ export async function searchFlights(query) {
     }
     const code = envelope?.code || 'UNKNOWN';
     const cached = await readCache();
-    if (cached) {
+    if (cacheMatchesQuery(cached, query)) {
       return { source: 'cache', envelope: cached.envelope, searchedAt: cached.savedAt, cachedAt: cached.savedAt, error: `Atlas search returned ${code}` };
     }
     const err = new Error(`Atlas search returned ${code}`);
@@ -83,7 +98,7 @@ export async function searchFlights(query) {
     throw err;
   } catch (err) {
     const cached = await readCache();
-    if (cached) {
+    if (cacheMatchesQuery(cached, query)) {
       return { source: 'cache', envelope: cached.envelope, searchedAt: cached.savedAt, cachedAt: cached.savedAt, error: err.message };
     }
     throw err;
